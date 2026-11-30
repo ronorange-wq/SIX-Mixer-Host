@@ -573,6 +573,20 @@ static void testSoloSendInPush()
     CHECK_NEAR (silent.getSample (0, 10), 0.0, 1e-6, "Send In all the way down = silence");
     CHECK (r.param ("ch01_sendin")->getCurrentValueAsText().contains (String (CharPointer_UTF8 ("\xe2\x88\x9e"))), "shows -inf");
     r.set ("ch01_sendin", 0.0f);
+    // Pre Gain: silences the channel AND everything it sends
+    {
+        Rig q;
+        q.set ("ch01_to04_level", 0.0f);
+        q.set ("ch01_to04_prepost", 0.0f);   // Pre send
+        auto& on = q.run (20, Rig::dc);
+        CHECK_NEAR (on.getSample (0, 10), 1.0, 1e-3, "dry + pre send");
+        q.set ("ch01_pregain", -6.0f);
+        auto& half = q.run (20, Rig::dc);
+        CHECK_NEAR (half.getSample (0, 10), Decibels::decibelsToGain (-6.0), 1e-3, "Pre Gain -6 dB on dry and send");
+        q.set ("ch01_pregain", kMinDb);
+        auto& off = q.run (20, Rig::dc);
+        CHECK_NEAR (off.getSample (0, 10), 0.0, 1e-6, "Pre Gain -inf = total silence, sends included");
+    }
     // 01 -> Master, 02 gets Live in -> Master, 02 sends to 03 (reverb style), 03 -> Master
     r.set ("ch02_livein", 1.0f);
     r.set ("ch02_to03_level", 0.0f);
@@ -754,7 +768,7 @@ static void testUi()
         Array<Label*> stripLabels;
         findAll (*strips[0], stripLabels);
         Label* fader = nullptr;
-        for (auto* l : stripLabels) if (l->isEditable() && l->getText() == "0.0 dB" && l->getJustificationType() == Justification::centred) fader = l;
+        for (auto* l : stripLabels) if (l->isEditable() && l->getText() == "0.0 dB" && l->getY() > 300) fader = l;   // the value under the fader
         CHECK (fader != nullptr, "fader value is typeable");
         if (fader != nullptr) fader->setText ("-6", sendNotification);
         r.run (3, Rig::dc);

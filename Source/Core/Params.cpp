@@ -104,6 +104,7 @@ AudioProcessorValueTreeState::ParameterLayout createParameterLayout()
     //             order), then its Send In, Pan and Fader
     //  bank 7: Solo 01-06 + Preset Target + Morph ms     bank 8: Mono 01-06 + Sync/ms + Musical time
     //  bank 9: Out 01-06 + Map 01-02                     bank 10: Live In 01-06 + Map 03-04
+    //  bank 11: Pre Gain 01-06 + Map 05-06
     //  then the sends' Pre/Post, the slot Bypasses and the remaining Map lanes.
     std::vector<int> order;
     order.reserve ((size_t) kNumControls + 4);
@@ -122,6 +123,8 @@ AudioProcessorValueTreeState::ParameterLayout createParameterLayout()
     chans (ccMono);   order.push_back (-2); order.push_back (-4);   // -2 morph mode, -4 musical time
     chans (ccOut);    maps (2);
     chans (ccLiveIn); maps (2);
+    for (int ch = 0; ch < kNumChannels; ++ch) order.push_back (preGainControl (ch));
+    maps (2);
     for (int ch = 0; ch < kNumChannels; ++ch)
         for (int k = 0; k < kNumSends; ++k) order.push_back (sendModeControl (ch, sendTarget (ch, k)));
     for (int ch = 0; ch < kNumChannels; ++ch)

@@ -36,7 +36,8 @@ constexpr int kNumSendPairs = kNumChannels * kNumSends;                         
 constexpr int kBypassBase  = kSendBase + kNumSendPairs * 2;                      // 96
 constexpr int kMapBase     = kBypassBase + kNumChannels * kNumSlots;             // 120
 constexpr int kSoloBase    = kMapBase + kNumMaps;                                // 152 (added later: kept last so saved indices never move)
-constexpr int kNumControls = kSoloBase + kNumChannels;                           // 158
+constexpr int kPreGainBase = kSoloBase + kNumChannels;                           // 158 (added later, kept last)
+constexpr int kNumControls = kPreGainBase + kNumChannels;                        // 164
 
 using ControlValues = std::array<float, (size_t) kNumControls>;
 
@@ -53,6 +54,8 @@ inline int bypassControl (int ch, int slot) noexcept { return kBypassBase + ch *
 inline int mapControl (int k) noexcept { return kMapBase + k; }
 inline int soloControl (int ch) noexcept { return kSoloBase + ch; }
 inline bool isSoloControl (int i) noexcept { return i >= kSoloBase && i < kSoloBase + kNumChannels; }
+inline int preGainControl (int ch) noexcept { return kPreGainBase + ch; }
+constexpr float kPreGainMaxDb = 12.0f;
 
 struct ControlInfo
 {

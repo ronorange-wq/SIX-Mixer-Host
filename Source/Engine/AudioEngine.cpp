@@ -74,6 +74,7 @@ void AudioEngine::prepare (double sr, int mb)
         }
         c.fader.step = 1.0f / (0.02f * fsr);
         c.sendIn.step = 1.0f / (0.02f * fsr);
+        c.preGain.step = 1.0f / (0.02f * fsr);
         c.mono.step = 1.0f / (0.03f * fsr);
         c.liveIn.step = 1.0f / (0.03f * fsr);
         c.pan.step = 2.0f / (0.03f * fsr);
@@ -675,6 +676,7 @@ void AudioEngine::processChunk (float* outL, float* outR, const float* inL, cons
         c.fader.tgt = dbToGain (eff[(size_t) channelControl (ch, ccFader)]);
         c.pan.tgt = jlimit (-1.0f, 1.0f, eff[(size_t) channelControl (ch, ccPan)] * 0.01f);
         c.sendIn.tgt = dbToGain (eff[(size_t) channelControl (ch, ccSendIn)]);
+        c.preGain.tgt = dbToGain (eff[(size_t) preGainControl (ch)]);
         c.mono.tgt = jlimit (0.0f, 1.0f, eff[(size_t) channelControl (ch, ccMono)]);
         c.liveIn.tgt = jlimit (0.0f, 1.0f, eff[(size_t) channelControl (ch, ccLiveIn)]);
 
@@ -703,7 +705,7 @@ void AudioEngine::processChunk (float* outL, float* outR, const float* inL, cons
     {
         for (auto& c : chans)
         {
-            c.fader.snap(); c.pan.snap(); c.sendIn.snap(); c.mono.snap(); c.liveIn.snap();
+            c.fader.snap(); c.pan.snap(); c.sendIn.snap(); c.preGain.snap(); c.mono.snap(); c.liveIn.snap();
             for (auto& o : c.out) o.snap();
             for (auto& s : c.slots) s.wet.snap();
             c.monoDetected = c.mono.tgt > 0.5f;
@@ -765,6 +767,10 @@ void AudioEngine::processChunk (float* outL, float* outR, const float* inL, cons
         // Send In = input level of the channel: everything that enters it
         // (Live input, Outs of other channels and sends).
         c.sendIn.advance (n, a, b);
+        applyRamp (wl, n, a, b);
+        applyRamp (wr, n, a, b);
+        // Pre Gain: channel gain before the effects and before every send (-inf = silence)
+        c.preGain.advance (n, a, b);
         applyRamp (wl, n, a, b);
         applyRamp (wr, n, a, b);
 

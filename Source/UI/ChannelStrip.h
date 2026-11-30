@@ -25,8 +25,8 @@ private:
 
     juce::Label number, name;
     ControlPill liveIn, solo;
-    ControlSlider sendIn, pan, fader;
-    juce::Label sendInLabel, sendInValue, panLabel, panValue, faderValue, outLabel;
+    ControlSlider sendIn, pan, fader, preGain;
+    juce::Label sendInLabel, sendInValue, panLabel, panValue, faderValue, outLabel, preLabel, preValue;
     ControlPill mono;
     OutSelector out;
     LevelMeter meter;

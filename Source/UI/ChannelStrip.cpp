@@ -11,6 +11,7 @@ ChannelStrip::ChannelStrip (SIXAudioProcessor& p, int c)
       sendIn (p, channelControl (c, ccSendIn), Slider::RotaryHorizontalVerticalDrag),
       pan (p, channelControl (c, ccPan), Slider::RotaryHorizontalVerticalDrag),
       fader (p, channelControl (c, ccFader), Slider::LinearVertical),
+      preGain (p, preGainControl (c), Slider::RotaryHorizontalVerticalDrag),
       mono (p, channelControl (c, ccMono), "Stereo", "Mono"),
       out (p, c),
       meter (p, c)
@@ -53,6 +54,7 @@ ChannelStrip::ChannelStrip (SIXAudioProcessor& p, int c)
     makeValueTypeable (sendInValue, p, [c] { return channelControl (c, ccSendIn); }, msg);
     makeValueTypeable (panValue, p, [c] { return channelControl (c, ccPan); }, msg);
     makeValueTypeable (faderValue, p, [c] { return channelControl (c, ccFader); }, msg);
+    makeValueTypeable (preValue, p, [c] { return preGainControl (c); }, msg);
     faderValue.setFont (sixFont (19.0f));
     faderValue.setJustificationType (Justification::centred);
     sendInValue.setJustificationType (Justification::centredRight);
@@ -61,7 +63,18 @@ ChannelStrip::ChannelStrip (SIXAudioProcessor& p, int c)
     pan.setTooltip ("Pan (double-click: centre)");
     pan.setDoubleClickReturnValue (true, 0.0);
     fader.setDoubleClickReturnValue (true, 0.0);
-    for (auto* s : { &sendIn, &pan, &fader }) addAndMakeVisible (*s);
+    for (auto* s : { &sendIn, &pan, &fader, &preGain }) addAndMakeVisible (*s);
+    preGain.setTooltip ("Pre Gain: channel level before the effects and the sends (all the way down = silence)");
+    preGain.setDoubleClickReturnValue (true, 0.0);
+    preLabel.setText ("Pre", dontSendNotification);
+    preLabel.setFont (sixFont (14.0f));
+    preLabel.setJustificationType (Justification::centred);
+    preLabel.setColour (Label::textColourId, col::muted);
+    preLabel.setInterceptsMouseClicks (false, false);
+    addAndMakeVisible (preLabel);
+    preValue.setFont (sixFont (13.0f));
+    preValue.setJustificationType (Justification::centred);
+    addAndMakeVisible (preValue);
 
     mono.filled = false;
     addAndMakeVisible (mono);
@@ -114,6 +127,9 @@ void ChannelStrip::resized()
     panValue.setBounds (192, 116, 50, 30);
 
     fader.setBounds (getWidth() / 2 - 68, 160, 60, 150);
+    preGain.setBounds (20, 178, 38, 38);
+    preLabel.setBounds (6, 216, 66, 18);
+    preValue.setBounds (2, 234, 74, 20);
     meter.setBounds (getWidth() / 2 + 12, 164, 14, 140);
     faderValue.setBounds (getWidth() / 2 - 80, 318, 130, 30);
 
@@ -123,13 +139,14 @@ void ChannelStrip::resized()
 
 void ChannelStrip::refresh()
 {
-    for (auto* r : std::initializer_list<Refreshable*> { &sendIn, &pan, &fader, &mono, &liveIn, &solo, &out, &meter }) r->refresh();
+    for (auto* r : std::initializer_list<Refreshable*> { &sendIn, &pan, &fader, &preGain, &mono, &liveIn, &solo, &out, &meter }) r->refresh();
     const auto& e = proc.engine.effective;
     const bool running = proc.engine.processedBlocks.load() > 0;
     auto val = [&] (int i) { return running ? e[(size_t) i].load() : proc.params.raw[(size_t) i]->load(); };
 
     if (! sendInValue.isBeingEdited()) sendInValue.setText (formatDb (val (channelControl (ch, ccSendIn))), dontSendNotification);
     if (! panValue.isBeingEdited())    panValue.setText (formatPan (val (channelControl (ch, ccPan))), dontSendNotification);
+    if (! preValue.isBeingEdited())    preValue.setText (formatDb (val (preGainControl (ch))), dontSendNotification);
     if (! faderValue.isBeingEdited())  faderValue.setText (formatDb (val (channelControl (ch, ccFader))), dontSendNotification);
 
     const auto nm = proc.host->channelNames[(size_t) ch];
